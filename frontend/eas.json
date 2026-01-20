@@ -22,7 +22,8 @@
         "EXPO_PUBLIC_KEYCLOAK_REDIRECT_URI": "mybuddy://redirect",
 
         "EXPO_PUBLIC_BACKEND_IMG_URL": "https://mybuddy-and-me.com/img",
-        "EXPO_PUBLIC_DEBUG_API": "true"
+        "EXPO_PUBLIC_DEBUG_API": "true",
+        "EXPO_PUBLIC_OPENAI_API_KEY": "${EXPO_PUBLIC_OPENAI_API_KEY}"
       }
     },
 
