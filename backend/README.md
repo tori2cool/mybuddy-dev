@@ -213,27 +213,51 @@ Example message:
 
 ---
 
-## Running Locally (Docker)
+## Running Locally (Local host + Docker infra)
 
 ### Prerequisites
 
 - Docker & Docker Compose
-- Keycloak realm with:
+- Python 3.11+
+- A Keycloak realm with:
   - A frontend client
   - An API client matching `KEYCLOAK_AUDIENCE`
 
-### Start the stack
+### Recommended: `./start.sh`
+
+From within `backend/`:
 
 ```bash
-docker compose up --build  # from within ./backend
+./start.sh
 ```
 
-Services started:
+What this does:
 
-- FastAPI backend: `http://localhost:8000`
-- PostgreSQL: `localhost:5432`
-- Redis: `localhost:6379`
-- Celery worker + beat
+- Starts **Postgres** (Docker) on `localhost:5432`
+- Starts **Redis** (Docker) on `localhost:6379`
+- Runs **Celery worker** on the host
+- Runs **Celery beat** on the host
+- Runs **FastAPI (uvicorn --reload)** on the host at `http://localhost:8000`
+
+> Note: `start.sh` expects your `.env` to use `127.0.0.1` / `localhost` endpoints (not Docker hostnames like `db` / `redis`), because the API and Celery run on the host.
+
+### Start only infrastructure (Postgres + Redis)
+
+`backend/docker-compose.yml` currently starts **only infrastructure services** (Postgres + Redis). It does **not** run the FastAPI server, Celery worker, or Celery beat.
+
+From within `backend/`:
+
+```bash
+docker compose up -d db redis
+```
+
+Then run the app processes yourself (example):
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+celery -A app.celery_app.celery_app worker --loglevel=INFO
+celery -A app.celery_app.celery_app beat --loglevel=INFO
+```
 
 ---
 

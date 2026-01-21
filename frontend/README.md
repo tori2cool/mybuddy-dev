@@ -2,21 +2,9 @@
 
 ## Overview
 
-## Reverse-proxy dev setup (Expo Web)
-
-Expo SDK 54 serves Web via Metro (default: `http://localhost:8081`).
-
-If you run Expo Web behind a reverse proxy (example: `https://mybuddy.suknet.org`) see:
-
-- `frontend/docs/DEV_PROXY.md`
-
-Quick start (from `frontend/`):
-
-```bash
-EXPO_PROXY_HOST=mybuddy.suknet.org npm run start:web:proxied
-```
-
 MyBuddy is a kid-friendly mobile application built with React Native and Expo that promotes self-discovery, learning, and wellness through five core features:
+
+These features describe the app's intended user experience; specific behavior may vary depending on configuration and backend availability.
 
 1. **Affirmations** - TikTok-style vertical scrolling daily positive affirmations
 2. **Flashcards** - Adaptive educational flashcards with tiered difficulty (Easy/Medium/Hard) and typed answer checking
@@ -167,9 +155,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Integration
 
-The MyBuddy app is designed to work with the backend service located in the `backend/` directory of this repo. This backend is a proper service that exposes APIs for authentication, user accounts, and data storage, and it is the primary integration point for any server-side logic.
+The app is intended to integrate with the backend service in the `backend/` directory of this repo for server-side capabilities (for example: authenticated APIs and shared data).
 
-The frontend still uses AsyncStorage for client-side persistence and local-first behavior where appropriate, but core features such as authenticated access and shared data are intended to be powered by the backend APIs.
+Some parts of the app also use local persistence (AsyncStorage) for a local-first experience where appropriate.
+
 
 ### External Services
 - No third-party authentication providers are currently wired into the frontend (integration is done via the local backend service).
