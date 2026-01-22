@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "MyBuddy",
-    "slug": "mybuddy-vslattum",
+    "name": "MyBuddy - AI",
+    "slug": "mybuddy-ai",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
@@ -10,11 +10,12 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vslattum.app",
+      "bundleIdentifier": "mybuddy-ai",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false, 
         "NSPhotoLibraryUsageDescription": "MyBuddy needs access to your photo library to download affirmation images when you tap the share button. This allows you to easily share your favorite affirmations on social media.",
-        "NSPhotoLibraryAddUsageDescription": "MyBuddy needs access to your photo library to download affirmation images when you tap the share button. This allows you to easily share your favorite affirmations on social media."
+        "NSPhotoLibraryAddUsageDescription": "MyBuddy needs access to your photo library to download affirmation images when you tap the share button. This allows you to easily share your favorite affirmations on social media.",
+        "CFBundleDisplayName": "MyBuddy"
       }
     },
     "android": {
