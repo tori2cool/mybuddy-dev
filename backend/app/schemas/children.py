@@ -14,7 +14,8 @@ class ChildCreateIn(APIModel):
     Create a child profile.
     """
     name: str = Field(min_length=1, max_length=255)
-    birthday: date
+    age_range_lower: int
+    age_range_upper: Optional[int] = None
 
     # Stored in Child.interests JSONB.
     # Recommended: list of Interest UUIDs.
@@ -38,7 +39,8 @@ class ChildUpdateIn(APIModel):
     Only include fields you want to change.
     """
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
-    birthday: Optional[date] = None
+    age_range_lower: int
+    age_range_upper: Optional[int] = None
 
     interests: Optional[List[UUID]] = None
     avatarId: Optional[UUID] = None  # set null to remove avatar
@@ -60,7 +62,8 @@ class ChildOut(APIModel):
     """
     id: UUID
     name: str
-    birthday: date
+    age_range_lower: int
+    age_range_upper: Optional[int] = None
 
     # Mirror what you store in DB (Interest UUIDs).
     interests: List[UUID] = Field(default_factory=list)

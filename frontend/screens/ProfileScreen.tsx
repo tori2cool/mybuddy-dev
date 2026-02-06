@@ -27,7 +27,8 @@ import {
   Modal,
   Dimensions,
   Platform,
-  FlatList
+  FlatList,
+  Alert
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
@@ -61,10 +62,12 @@ import { useRoute } from '@react-navigation/native';
 import { RootStackParamList } from "@/navigation/RootNavigator";
 import { useProfileScroll } from "@/contexts/ProfileScrollContext";
 import { getFavoriteAffirmations } from '@/services/favoritesService';
+import { apiFetch } from "@/services/apiClient";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export default function ProfileScreen() {
   const { theme, setMode } = useTheme();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<{ Profile: ProfileParams }, 'Profile'>>();
   const { childId } = useCurrentChild(); // string | null
 
   const [childName, setChildName] = useState<string | null>(null);
@@ -82,6 +85,10 @@ export default function ProfileScreen() {
   const [showThemeModal, setShowThemeModal] = useState(false);
 
   const [showHelpModal, setShowHelpModal] = useState(false);
+
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  type ProfileParams = { accountDeleted?: boolean } | undefined;
 
   const handleThemePress = () => {
     setShowThemeModal(true);
@@ -313,6 +320,392 @@ export default function ProfileScreen() {
       text2Style: { color: "#6B7280" },
     });
   };
+
+  const handleDeleteAccount = async () => {
+    Alert.alert(
+      'Delete Account',
+      'Are you absolutely sure? This will permanently delete your account, all children profiles, progress, and data. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Forever',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              await apiFetch('/account', { method: 'DELETE' });
+
+              // Success: Navigate back to stack root or trigger logout via param
+              navigation.navigate('Profile', { accountDeleted: true });
+
+              Alert.alert('Account Deleted', 'Your account has been permanently deleted.');
+            } catch (error) {
+              console.error('Delete account failed:', error);
+              Alert.alert('Error', 'Failed to delete account. Please try again or contact support.');
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const styles = StyleSheet.create({
+    inlineError: {
+      fontSize: 12,
+      marginTop: Spacing.xs,
+      textAlign: "center",
+    },
+    container: {
+      paddingHorizontal: Spacing.lg,
+    },
+    avatarSection: {
+      alignItems: "center",
+      marginBottom: Spacing.xl,
+    },
+    avatar: {
+      marginBottom: Spacing.md,
+    },
+    name: {
+      marginBottom: 2,
+    },
+    switchLink: {
+      fontSize: 13,
+      textDecorationLine: "underline",
+      marginBottom: Spacing.sm,
+    },
+    levelBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.full,
+      gap: Spacing.xs,
+    },
+    levelText: {
+      color: "white",
+      fontWeight: "700",
+      fontSize: 14,
+    },
+    streakCard: {
+      borderRadius: BorderRadius.md,
+      padding: Spacing.lg,
+      marginBottom: Spacing.lg,
+    },
+    streakHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: Spacing.lg,
+    },
+    fireIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: BorderRadius.sm,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: Spacing.md,
+    },
+    streakInfo: {
+      flex: 1,
+    },
+    streakLabel: {
+      fontSize: 14,
+    },
+    streakStats: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+    },
+    streakStat: {
+      alignItems: "center",
+      flex: 1,
+    },
+    streakStatValue: {
+      fontSize: 24,
+      fontWeight: "700",
+    },
+    streakStatLabel: {
+      fontSize: 12,
+      marginTop: 2,
+    },
+    streakDivider: {
+      width: 1,
+      height: 40,
+    },
+    levelProgressCard: {
+      borderRadius: BorderRadius.md,
+      padding: Spacing.lg,
+      marginBottom: Spacing.lg,
+    },
+    levelProgressHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.sm,
+      marginBottom: Spacing.md,
+    },
+    levelInfo: {
+      marginBottom: Spacing.md,
+    },
+    currentLevelLabel: {
+      fontSize: 12,
+      marginBottom: Spacing.xs,
+    },
+    currentLevelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.md,
+    },
+    levelBadgeSmall: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 4,
+      borderRadius: BorderRadius.full,
+      gap: 4,
+    },
+    levelTextSmall: {
+      color: "white",
+      fontWeight: "600",
+      fontSize: 12,
+    },
+    nextLevelInfo: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    nextLevelText: {
+      fontSize: 14,
+    },
+    balanceMessage: {
+      fontSize: 14,
+      marginBottom: Spacing.md,
+    },
+    subjectProgressSection: {
+      gap: Spacing.sm,
+    },
+    subjectProgressTitle: {
+      fontSize: 12,
+      marginBottom: Spacing.xs,
+    },
+    subjectProgressItem: {
+      gap: 6,
+    },
+    subjectProgressHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    subjectProgressLabelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: Spacing.sm,
+      flex: 1,
+    },
+    subjectIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    subjectName: {
+      fontSize: 14,
+      fontWeight: "500",
+    },
+    difficultyPill: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 8,
+    },
+    difficultyPillText: {
+      fontSize: 10,
+      fontWeight: "600",
+    },
+    subjectProgressCountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    subjectProgressCount: {
+      fontSize: 12,
+      fontWeight: "600",
+    },
+    subjectProgressBar: {
+      height: 8,
+      borderRadius: 4,
+      overflow: "hidden",
+    },
+    subjectProgressFill: {
+      height: "100%",
+      borderRadius: 4,
+    },
+    maxLevelBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: Spacing.sm,
+      padding: Spacing.md,
+      borderRadius: BorderRadius.md,
+    },
+    maxLevelText: {
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    sectionTitle: {
+      marginTop: Spacing.lg,
+      marginBottom: Spacing.md,
+    },
+    todayGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: Spacing.sm,
+    },
+    todayCard: {
+      width: "48%",
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      alignItems: "center",
+    },
+    todayValue: {
+      fontSize: 28,
+      fontWeight: "700",
+      marginTop: Spacing.xs,
+    },
+    todayLabel: {
+      fontSize: 12,
+      marginTop: 2,
+    },
+    weeklyCard: {
+      borderRadius: BorderRadius.md,
+      padding: Spacing.lg,
+    },
+    weeklyRow: {
+      flexDirection: "row",
+      marginBottom: Spacing.md,
+    },
+    weeklyItem: {
+      flex: 1,
+    },
+    weeklyLabel: {
+      fontSize: 12,
+      marginBottom: Spacing.xs,
+    },
+    weeklyValueRow: {
+      flexDirection: "row",
+      alignItems: "baseline",
+    },
+    weeklyTarget: {
+      fontSize: 16,
+      marginLeft: 2,
+    },
+    achievementsScroll: {
+      marginHorizontal: -Spacing.lg,
+    },
+    achievementsContent: {
+      paddingHorizontal: Spacing.lg,
+      gap: Spacing.sm,
+    },
+    achievementCard: {
+      width: 140,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      alignItems: "center",
+    },
+    achievementIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: Spacing.sm,
+    },
+    achievementTitle: {
+      fontWeight: "700",
+      fontSize: 14,
+      textAlign: "center",
+      marginBottom: 2,
+    },
+    achievementDesc: {
+      fontSize: 11,
+      textAlign: "center",
+    },
+    emptyAchievements: {
+      borderRadius: BorderRadius.md,
+      padding: Spacing.xl,
+      alignItems: "center",
+    },
+    emptyText: {
+      marginTop: Spacing.sm,
+      textAlign: "center",
+    },
+    lockedGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: Spacing.sm,
+    },
+    lockedCard: {
+      width: "31%",
+      borderRadius: BorderRadius.sm,
+      padding: Spacing.sm,
+      alignItems: "center",
+    },
+    lockedIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: Spacing.xs,
+    },
+    lockedTitle: {
+      fontSize: 11,
+      textAlign: "center",
+    },
+    statsCard: {
+      borderRadius: BorderRadius.md,
+      padding: Spacing.lg,
+    },
+    statRow: {
+      flexDirection: "row",
+      marginBottom: Spacing.md,
+    },
+    statItem: {
+      flex: 1,
+      alignItems: "center",
+    },
+    statValue: {
+      fontSize: 24,
+      fontWeight: "700",
+      marginTop: Spacing.xs,
+    },
+    statLabel: {
+      fontSize: 12,
+      marginTop: 2,
+    },
+    settingItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: Spacing.lg,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.sm,
+      gap: Spacing.md,
+    },
+    settingText: {
+      flex: 1,
+      fontSize: 16,
+    },
+    bottomPadding: {
+      height: Spacing.xxl,
+    },
+    dangerZone: {
+      marginTop: Spacing.xl,
+      padding: Spacing.lg,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: theme.error + '20', // light border
+    },
+  });
 
   return (
     <><ScreenScrollView ref={scrollRef} refreshControl={refreshControl}>
@@ -819,13 +1212,37 @@ export default function ProfileScreen() {
           <Feather name="chevron-right" size={20} color={theme.textSecondary} />
         </Pressable>
 
-        <Pressable style={[styles.settingItem, { backgroundColor: theme.backgroundDefault }]}
+        {/* Removed Help & Support from Settings to comply with Apple App Store submission requirments. Keeping this code block because we
+        may add in these features somewhere else later (like in a separate parent portal) */}
+        {/* <Pressable style={[styles.settingItem, { backgroundColor: theme.backgroundDefault }]}
           onPress={() => setShowHelpModal(true)}
         >
           <Feather name="help-circle" size={20} color={theme.text} />
           <ThemedText style={styles.settingText}>Help & Support</ThemedText>
           <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-        </Pressable>
+        </Pressable> */}
+
+        <View style={styles.dangerZone}>
+          <ThemedText type="headline" style={{ color: theme.error }}>
+            Danger Zone
+          </ThemedText>
+
+          <View style={{ height: Spacing.lg }} />
+
+          <TouchableOpacity
+            onPress={handleDeleteAccount}
+            disabled={isDeleting}
+            style={[styles.settingItem, { backgroundColor: theme.error + '20' }]} // light red bg
+          >
+            <ThemedText style={{ color: theme.error, fontSize: 16 }}>
+              {isDeleting ? 'Deleting...' : 'Delete My Account'}
+            </ThemedText>
+          </TouchableOpacity>
+
+          <ThemedText style={{ color: theme.textSecondary, fontSize: 12, marginTop: Spacing.sm }}>
+            This action is permanent and cannot be undone. All data will be deleted.
+          </ThemedText>
+        </View>
 
         <View style={styles.bottomPadding} />
         <AINoticeFooter />
@@ -924,351 +1341,3 @@ export default function ProfileScreen() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  inlineError: {
-    fontSize: 12,
-    marginTop: Spacing.xs,
-    textAlign: "center",
-  },
-  container: {
-    paddingHorizontal: Spacing.lg,
-  },
-  avatarSection: {
-    alignItems: "center",
-    marginBottom: Spacing.xl,
-  },
-  avatar: {
-    marginBottom: Spacing.md,
-  },
-  name: {
-    marginBottom: 2,
-  },
-  switchLink: {
-    fontSize: 13,
-    textDecorationLine: "underline",
-    marginBottom: Spacing.sm,
-  },
-  levelBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.full,
-    gap: Spacing.xs,
-  },
-  levelText: {
-    color: "white",
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  streakCard: {
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
-    marginBottom: Spacing.lg,
-  },
-  streakHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-  },
-  fireIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: BorderRadius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: Spacing.md,
-  },
-  streakInfo: {
-    flex: 1,
-  },
-  streakLabel: {
-    fontSize: 14,
-  },
-  streakStats: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-  },
-  streakStat: {
-    alignItems: "center",
-    flex: 1,
-  },
-  streakStatValue: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  streakStatLabel: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  streakDivider: {
-    width: 1,
-    height: 40,
-  },
-  levelProgressCard: {
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
-    marginBottom: Spacing.lg,
-  },
-  levelProgressHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-  },
-  levelInfo: {
-    marginBottom: Spacing.md,
-  },
-  currentLevelLabel: {
-    fontSize: 12,
-    marginBottom: Spacing.xs,
-  },
-  currentLevelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-  },
-  levelBadgeSmall: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: BorderRadius.full,
-    gap: 4,
-  },
-  levelTextSmall: {
-    color: "white",
-    fontWeight: "600",
-    fontSize: 12,
-  },
-  nextLevelInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  nextLevelText: {
-    fontSize: 14,
-  },
-  balanceMessage: {
-    fontSize: 14,
-    marginBottom: Spacing.md,
-  },
-  subjectProgressSection: {
-    gap: Spacing.sm,
-  },
-  subjectProgressTitle: {
-    fontSize: 12,
-    marginBottom: Spacing.xs,
-  },
-  subjectProgressItem: {
-    gap: 6,
-  },
-  subjectProgressHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  subjectProgressLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    flex: 1,
-  },
-  subjectIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  subjectName: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  difficultyPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  difficultyPillText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  subjectProgressCountRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  subjectProgressCount: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  subjectProgressBar: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  subjectProgressFill: {
-    height: "100%",
-    borderRadius: 4,
-  },
-  maxLevelBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.sm,
-    padding: Spacing.md,
-    borderRadius: BorderRadius.md,
-  },
-  maxLevelText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  sectionTitle: {
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.md,
-  },
-  todayGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  todayCard: {
-    width: "48%",
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    alignItems: "center",
-  },
-  todayValue: {
-    fontSize: 28,
-    fontWeight: "700",
-    marginTop: Spacing.xs,
-  },
-  todayLabel: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  weeklyCard: {
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
-  },
-  weeklyRow: {
-    flexDirection: "row",
-    marginBottom: Spacing.md,
-  },
-  weeklyItem: {
-    flex: 1,
-  },
-  weeklyLabel: {
-    fontSize: 12,
-    marginBottom: Spacing.xs,
-  },
-  weeklyValueRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-  },
-  weeklyTarget: {
-    fontSize: 16,
-    marginLeft: 2,
-  },
-  achievementsScroll: {
-    marginHorizontal: -Spacing.lg,
-  },
-  achievementsContent: {
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  achievementCard: {
-    width: 140,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.md,
-    alignItems: "center",
-  },
-  achievementIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.sm,
-  },
-  achievementTitle: {
-    fontWeight: "700",
-    fontSize: 14,
-    textAlign: "center",
-    marginBottom: 2,
-  },
-  achievementDesc: {
-    fontSize: 11,
-    textAlign: "center",
-  },
-  emptyAchievements: {
-    borderRadius: BorderRadius.md,
-    padding: Spacing.xl,
-    alignItems: "center",
-  },
-  emptyText: {
-    marginTop: Spacing.sm,
-    textAlign: "center",
-  },
-  lockedGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  lockedCard: {
-    width: "31%",
-    borderRadius: BorderRadius.sm,
-    padding: Spacing.sm,
-    alignItems: "center",
-  },
-  lockedIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.xs,
-  },
-  lockedTitle: {
-    fontSize: 11,
-    textAlign: "center",
-  },
-  statsCard: {
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
-  },
-  statRow: {
-    flexDirection: "row",
-    marginBottom: Spacing.md,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: "center",
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: "700",
-    marginTop: Spacing.xs,
-  },
-  statLabel: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  settingItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.lg,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.sm,
-    gap: Spacing.md,
-  },
-  settingText: {
-    flex: 1,
-    fontSize: 16,
-  },
-  bottomPadding: {
-    height: Spacing.xxl,
-  },
-});

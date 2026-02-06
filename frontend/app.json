@@ -11,8 +11,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "mybuddy-ai",
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false, 
+        "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "MyBuddy needs access to your photo library to download affirmation images when you tap the share button. This allows you to easily share your favorite affirmations on social media.",
         "NSPhotoLibraryAddUsageDescription": "MyBuddy needs access to your photo library to download affirmation images when you tap the share button. This allows you to easily share your favorite affirmations on social media.",
         "CFBundleDisplayName": "MyBuddy"

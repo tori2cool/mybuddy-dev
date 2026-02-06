@@ -16,12 +16,14 @@ function buildSystemPrompt(
   progressInfo: ProgressInfo | null,
   buddyName: string
 ): string {
-  const ageGroup = userProfile.age 
-    ? userProfile.age <= 6 ? 'young child (PreK-1st grade)' 
-      : userProfile.age <= 10 ? 'elementary student' 
-      : userProfile.age <= 13 ? 'middle school student' 
-      : 'high school student'
-    : 'student';
+  let ageGroup = 'student';
+  if (userProfile.ageRangeLower > 0) {
+    const lower = userProfile.ageRangeLower;
+    if (lower <= 6) ageGroup = 'young child (PreK-1st grade)';
+    else if (lower <= 10) ageGroup = 'elementary student';
+    else if (lower <= 13) ageGroup = 'middle school student';
+    else ageGroup = 'high school student';
+  }
   
   const userInfo = `The user is a ${ageGroup}.`;
 

@@ -7,6 +7,7 @@ import {
   Pressable,
   ScrollView,
   Platform,
+  Alert,
 } from "react-native";
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { useNavigation } from "@react-navigation/native";
@@ -23,6 +24,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { DatePicker } from "@/components/DatePicker/index";
 import { getAvatars } from "@/services/avatarsService";
 import { getInterests } from "@/services/interestsService";
+import * as AgeRange from 'expo-age-range';
 
 // IMPORTANT: use the API types you showed (no Avatar.key / Interest.key)
 import type { Avatar, Interest, UUID } from "@/types/models";
@@ -71,6 +73,10 @@ export default function OnboardingNameAvatarScreen({ route, onComplete }: Props)
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [ageRangeLower, setAgeRangeLower] = useState<number>(0);
+  const [ageRangeUpper, setAgeRangeUpper] = useState<number | null>(null);
+  const [ageStatus, setAgeStatus] = useState<string>('Not requested yet');
 
   useEffect(() => {
     let aborted = false;
@@ -126,24 +132,79 @@ export default function OnboardingNameAvatarScreen({ route, onComplete }: Props)
     };
   }, []);
 
-  const handleFinish = async () => {
-    setSubmitting(true);
-    setError(null);
-
-    if (!birthday) {
-      setError("Please pick your birthday");
-      setSubmitting(false);
+  const requestAgeRange = async () => {
+    if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
+      setAgeStatus('Web: defaulting to adult (18+)');
+      setAgeRangeLower(18);
       return;
     }
 
     try {
-      const birthdayIso = birthday
-      ? `${birthday.getFullYear()}-${String(birthday.getMonth() + 1).padStart(2, '0')}-${String(birthday.getDate()).padStart(2, '0')}`
-      : '';
+      const result = await AgeRange.requestAgeRangeAsync({
+        threshold1: 13, 
+        threshold2: 18,
+      });
 
+      const lower = result.lowerBound ?? 18;
+      const upper = result.upperBound ?? null;
+
+      setAgeRangeLower(lower);
+      setAgeRangeUpper(upper);
+
+      let displayText = '';
+      if (lower < 13) {
+        displayText = 'Under 13';
+      } else if (lower >= 13 && upper !== null && upper < 18) {
+        displayText = '13-17';
+      } else {
+        displayText = '18+';
+      }
+
+      setAgeStatus(`Age range: ${displayText}`);
+    } catch (err: any) {
+      console.error('Age range request failed:', err);
+
+      const code = err.code || '';
+      let message = 'Failed to get age range';
+
+      if (code.includes('DECLINED') || code.includes('USER_DECLINED')) {
+        message = 'Age sharing declined — using default (18+)';
+        Alert.alert('Age Sharing Declined', 'You can continue without sharing. Content will be general.');
+        setAgeRangeLower(18);
+      } else if (code.includes('NOT_AVAILABLE')) {
+        message = 'Age range not available on this device — using default (18+)';
+        setAgeRangeLower(18);
+      } else {
+        message = err.message || 'An error occurred';
+      }
+    }
+  };
+
+  const handleFinish = async () => {
+    setSubmitting(true);
+    setError(null);
+
+    if (name.trim().length === 0) {
+          setError("Please enter your name");
+          setSubmitting(false);
+          return;
+    }
+
+    if (ageRangeLower === 0) {
+      // Optional: prompt to request age first, or allow fallback
+      await requestAgeRange();  // Try one more time
+      if (ageRangeLower === 0) {
+        setError("Age range is required for personalized content");
+        setSubmitting(false);
+        return;
+      }
+    }
+
+    try {
       const created = await createChild({
         name: name.trim(),
-        birthday: birthdayIso,
+        ageRangeLower,
+        ageRangeUpper,
         avatarId: selectedAvatarId,
         interests: interestIds,
       });
@@ -230,47 +291,25 @@ export default function OnboardingNameAvatarScreen({ route, onComplete }: Props)
           />
         </View>
 
+        {/* NEW: Age Range Section */}
         <View style={styles.section}>
           <ThemedText type="headline" style={styles.sectionTitle}>
-            When is your birthday?
+            Share Your Age Range (for better content)
+          </ThemedText>
+          <ThemedText style={styles.helperText}>
+            This helps us tailor learning and activities. Apple/Google handle privacy — we only get a broad range.
           </ThemedText>
 
-          <Pressable
-            onPress={() => setShowPicker(true)}
-            style={[
-              styles.input,
-              {
-                justifyContent: "center",
-                backgroundColor: theme.backgroundDefault,
-                borderColor: theme.backgroundSecondary,
-              },
-            ]}
+          <Button 
+            onPress={requestAgeRange}
+            disabled={submitting}
           >
-            <ThemedText style={{ color: birthday ? theme.text : theme.textSecondary }}>
-              {birthday ? `${birthday.getFullYear()}-${String(birthday.getMonth() + 1).padStart(2, '0')}-${String(birthday.getDate()).padStart(2, '0')}` 
-              : 'Tap to pick your birthday'}
-            </ThemedText>
-          </Pressable>
+            Share Age Range
+          </Button>
 
-          {showPicker ? (
-            <DatePicker
-              value={birthday ?? new Date(2018, 0, 1)}
-              maximumDate={new Date()}
-              onChange={(selectedDate: Date | null) => {
-                setBirthday(selectedDate);
-                if (Platform.OS !== "ios") setShowPicker(false);
-              }}
-              textColor={theme.text}
-              bgColor={theme.backgroundDefault}
-              borderColor={theme.backgroundSecondary}
-            />
-          ) : null}
-
-          {showPicker && Platform.OS === "ios" ? (
-            <View style={{ marginTop: Spacing.md }}>
-              <Button onPress={() => setShowPicker(false)}>Done</Button>
-            </View>
-          ) : null}
+          <ThemedText style={{ marginTop: Spacing.md, color: ageRangeLower > 0 ? theme.success : theme.textSecondary }}>
+            {ageStatus}
+          </ThemedText>
         </View>
 
         {error ? (
@@ -281,7 +320,7 @@ export default function OnboardingNameAvatarScreen({ route, onComplete }: Props)
 
         <Button
           onPress={handleFinish}
-          disabled={name.trim().length === 0 || !birthday || submitting}
+          disabled={name.trim().length === 0 || ageRangeLower === 0 || submitting}
           style={styles.button}
         >
           {submitting ? "Saving..." : "Finish Setup"}
@@ -344,5 +383,10 @@ const styles = StyleSheet.create({
     ...Typography.body,
     textAlign: "center",
     paddingVertical: Spacing.xl,
+  },
+  helperText: {
+  ...Typography.caption,
+  marginBottom: Spacing.md,
+  textAlign: 'center',
   },
 });

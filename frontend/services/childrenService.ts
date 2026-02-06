@@ -12,7 +12,8 @@ import type { Child, UUID } from "@/types/models";
 export type UpsertChildInput = {
   id?: UUID;
   name: string;
-  birthday: string; // YYYY-MM-DD
+  ageRangeLower: number;
+  ageRangeUpper?: number | null;
   interests?: UUID[] | null;
   avatarId?: UUID | null;
 };

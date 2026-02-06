@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Column, DateTime, Index, Integer, UniqueConstraint, func, text
+from sqlalchemy import Column, DateTime, Index, Integer, UniqueConstraint, Mapped, mapped_column, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.sql import literal_column
 from sqlmodel import Field, SQLModel
@@ -129,7 +129,9 @@ class Child(TimestampsMixin, SQLModel, table=True):
     owner_sub: str = Field(nullable=False, index=True, max_length=255)
 
     name: str = Field(nullable=False, max_length=255)
-    birthday: date = Field(nullable=False)
+    age_range_lower: Mapped[int] = mapped_column(nullable=False, default=3)
+    age_range_upper: Mapped[Optional[int]] = mapped_column(nullable=True)
+    
 
     # Stored as JSONB list of strings (UUIDs as strings).
     interests: Optional[list[str]] = Field(default=None, sa_column=Column(JSONB))

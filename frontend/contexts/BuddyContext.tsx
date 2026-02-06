@@ -7,7 +7,8 @@ const CONVERSATION_STORAGE_KEY = '@buddy_conversations';
 
 interface UserProfile {
   name: string;
-  age: number;
+  ageRangeLower: number;
+  ageRangeUpper?: number | null;
   interests: string[];
   goals: string[];
   personalityTraits: string[];
@@ -42,7 +43,8 @@ interface BuddyData {
 
 const defaultProfile: UserProfile = {
   name: '',
-  age: 0,
+  ageRangeLower: 0, 
+  ageRangeUpper: null,
   interests: [],
   goals: [],
   personalityTraits: [],

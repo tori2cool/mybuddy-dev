@@ -12,7 +12,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { TabHeader } from "@/components/TabHeader";
 
 export type ProfileStackParamList = {
-  Profile: undefined;
+  Profile: { accountDeleted?: boolean } | undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -21,6 +21,13 @@ export default function ProfileStackNavigator() {
   const { theme, isDark } = useTheme();
   const { logout } = useAuth();
   const { setChildId } = useCurrentChild();
+
+  const handleLogout = async () => {
+    await setChildId(null);
+    await logout(); // central logout from AuthContext
+    await AsyncStorage.removeItem("selected_child_id");
+    await AsyncStorage.removeItem("child_session_active");
+  };
 
   return (
     <Stack.Navigator screenOptions={getCommonScreenOptions({ theme, isDark, transparent: true })}>
@@ -32,15 +39,18 @@ export default function ProfileStackNavigator() {
           header: () => (
             <TabHeader
               title="My Profile"
-              onLogoutPress={async () => {
-                await setChildId(null);
-                await logout();
-                await AsyncStorage.removeItem("selected_child_id");
-                await AsyncStorage.removeItem("child_session_active");
-              }}
+              onLogoutPress={handleLogout}
             />
           ),
         }}
+        listeners={({ navigation, route }) => ({
+          focus: () => {
+            if (route.params?.accountDeleted) {
+              handleLogout(); // triggers full logout + cleanup
+              navigation.setParams({ accountDeleted: undefined }); // clear param
+            }
+          },
+        })}
       />
     </Stack.Navigator>
   );

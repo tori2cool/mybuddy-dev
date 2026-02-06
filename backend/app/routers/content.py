@@ -205,7 +205,8 @@ def _child_to_out(child: Child) -> ChildOut:
     return ChildOut(
         id=child.id,
         name=child.name,
-        birthday=child.birthday,
+        ageRangeLower=child.age_range_lower,
+        ageRangeUpper=child.age_range_upper,
         avatarId=child.avatar_id,
         interests=[UUID(x) for x in (child.interests or [])],
     )
@@ -234,7 +235,8 @@ async def create_child(
     child = Child(
         owner_sub=owner_sub,
         name=payload.name,
-        birthday=payload.birthday,
+        age_range_lower=payload.age_range_lower,
+        age_range_upper=payload.age_range_upper,
         # store UUIDs as strings in JSONB (safe + consistent)
         interests=[str(x) for x in payload.interests],
         avatar_id=payload.avatarId,
@@ -362,8 +364,10 @@ async def update_child(
 
     if "name" in payload.model_fields_set:
         child.name = payload.name  # type: ignore[assignment]
-    if "birthday" in payload.model_fields_set:
-        child.birthday = payload.birthday  # type: ignore[assignment]
+    if "age_range_lower" in payload.model_fields_set:
+        child.age_range_lower = payload.age_range_lower
+    if "age_range_upper" in payload.model_fields_set:
+        child.age_range_upper = payload.age_range_upper
     if "interests" in payload.model_fields_set:
         child.interests = [str(x) for x in (payload.interests or [])]
     if "avatarId" in payload.model_fields_set:
@@ -433,7 +437,10 @@ async def list_subjects(
     logger.info("list_subjects: child_id=%s", str(child.id))
     age_range: Optional[AgeRange] = await get_age_range_for_child(child, session)
     if age_range is None:
-        logger.warning("list_subjects: no age_range resolved child_id=%s birthday=%s", str(child.id), child.birthday)
+        logger.warning(
+            "list_subjects: no age_range resolved child_id=%s age_range_lower=%s age_range_upper=%s",
+            str(child.id), child.age_range_lower, child.age_range_upper or "None"
+        )
         return []
 
     rows = (
@@ -508,7 +515,10 @@ async def list_flashcards(
             raise HTTPException(status_code=400, detail="Invalid subjectCode; subject is not available for this age range.")
     else:
         # Without a resolved age range we can't do a targeted generation request.
-        logger.warning("list_flashcards: no age_range resolved; returning empty child_id=%s", str(child.id))
+        logger.warning(
+            "list_subjects: no age_range resolved child_id=%s age_range_lower=%s age_range_upper=%s",
+            str(child.id), child.age_range_lower, child.age_range_upper or "None"
+        )
         return []
 
     # Validate difficulty exists (optional but nice)

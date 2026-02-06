@@ -16,7 +16,8 @@ export interface Avatar {
 export interface Child {
   id: UUID;
   name: string;
-  birthday: string; // yyyy-mm-dd
+  ageRangeLower: number;
+  ageRangeUpper: number | null;
   interests: UUID[] | null; // consider UUID[] instead
   avatarId: UUID | null;
 }
